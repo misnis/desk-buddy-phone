@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="lt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Desk Buddy roboto BLE valdymas telefone.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <title>Desk Buddy</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1220;
+      --panel: #121e30;
+      --panel-2: #18263b;
+      --line: #2a3a52;
+      --text: #edf4ff;
+      --muted: #9fb0c7;
+      --accent: #6ee7d2;
+      --accent-2: #70a5ff;
+      --danger: #ff657a;
+      --warning: #ffcb70;
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; padding: 18px 14px calc(110px + env(safe-area-inset-bottom));
+      background: radial-gradient(900px 500px at 50% -150px, #203b5b 0%, var(--bg) 68%);
+      color: var(--text); font: 16px/1.45 system-ui, -apple-system, Segoe UI, sans-serif;
+    }
+    .app { max-width: 720px; margin: 0 auto; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin: 2px 2px 16px; }
+    .brand { display:flex; align-items:center; gap:11px; min-width:0; }
+    .brand img { width:46px; height:46px; }
+    h1 { margin:0; font-size:1.28rem; letter-spacing:.08em; }
+    .sub { color:var(--muted); font-size:.82rem; }
+    .status { display:flex; align-items:center; gap:7px; color:var(--muted); font-size:.78rem; white-space:nowrap; }
+    .dot { width:9px; height:9px; border-radius:50%; background:#64748b; box-shadow:0 0 0 4px #64748b22; }
+    .dot.online { background:var(--accent); box-shadow:0 0 0 4px #6ee7d222; }
+    button, select, input { font:inherit; }
+    button { color:var(--text); border:1px solid var(--line); background:linear-gradient(180deg,#22334b,#19283d); border-radius:14px; padding:13px 14px; min-height:48px; font-weight:650; touch-action:manipulation; cursor:pointer; }
+    button:disabled { opacity:.38; cursor:not-allowed; }
+    button, input { -webkit-tap-highlight-color: transparent; }
+    .drive { touch-action:none; user-select:none; -webkit-user-select:none; }
+    body { -webkit-user-select:none; user-select:none; overscroll-behavior-y:contain; }
+    button:active:not(:disabled) { transform:translateY(1px); filter:brightness(1.15); }
+    .primary { background:linear-gradient(140deg,#168b86,#176b7d); border-color:#39c4b8; }
+    .danger { background:linear-gradient(140deg,#9d304a,#6d263d); border-color:#bd5268; }
+    .soft { background:var(--panel-2); }
+    .connect { min-width:118px; min-height:42px; padding:9px 13px; font-size:.9rem; }
+    .card { background:linear-gradient(180deg,#142238,#101b2c); border:1px solid var(--line); border-radius:var(--radius); padding:16px; margin:12px 0; box-shadow:0 12px 32px #00000020; }
+    .card h2 { font-size:1rem; margin:0 0 12px; }
+    .muted { color:var(--muted); font-size:.85rem; }
+    .drive-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; max-width:440px; margin:0 auto; }
+    .drive-grid button { min-height:76px; font-size:1.02rem; }
+    .drive-grid .stop-cell { min-height:76px; }
+    .arrows { font-size:1.45rem; display:block; line-height:1.1; margin-bottom:3px; }
+    .range-control { margin-top:14px; padding:12px 13px; border:1px solid #26364b; border-radius:14px; background:#0d1929; }
+    .range-ends { display:flex; justify-content:space-between; gap:8px; color:var(--muted); font-size:.73rem; }
+    .range-control input[type=range], .servo input[type=range] { width:100%; min-height:34px; accent-color:var(--accent); margin:10px 0 2px; touch-action:pan-y; }
+    .servo input[type=range] { min-height:40px; margin-top:9px; }
+    .tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:14px 0; position:sticky; top:0; z-index:5; padding:7px 0; background:#0b1220ed; backdrop-filter:blur(12px); }
+    .tab { min-height:44px; padding:8px 4px; background:transparent; color:var(--muted); border-color:transparent; font-size:.88rem; }
+    .tab.active { color:var(--text); background:var(--panel-2); border-color:var(--line); }
+    .panel[hidden] { display:none; }
+    .servo { padding:12px 0; border-top:1px solid #26364b; }
+    .servo:first-of-type { border-top:0; }
+    .servo-head { display:flex; justify-content:space-between; gap:10px; align-items:center; }
+    .servo strong { font-size:.94rem; }
+    output { color:var(--accent); font-variant-numeric:tabular-nums; }
+    .button-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+    .button-grid button { min-height:55px; }
+    .scene-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+    .notice { border-left:3px solid var(--warning); padding:9px 11px; color:var(--muted); background:#30291d66; border-radius:8px; font-size:.82rem; }
+    .connection-info { min-height:24px; color:var(--muted); font-size:.82rem; margin-top:8px; overflow-wrap:anywhere; }
+    .stop-dock { position:fixed; z-index:10; bottom:0; left:0; right:0; padding:10px 14px calc(10px + env(safe-area-inset-bottom)); background:#0b1220ee; backdrop-filter:blur(14px); border-top:1px solid #31425a; }
+    .stop-dock button { display:block; width:100%; max-width:692px; margin:auto; min-height:58px; font-size:1.1rem; letter-spacing:.04em; }
+    .foot { color:#71839d; font-size:.75rem; text-align:center; margin:16px 0; }
+    @media (min-width:600px) { body { padding-top:28px; } .card { padding:20px; } .drive-grid button { min-height:88px; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="brand">
+        <img src="icons/icon.svg" alt="">
+        <div><h1>DESK BUDDY</h1><div class="sub">BLE roboto valdymas</div></div>
+      </div>
+      <div style="text-align:right">
+        <div class="status"><span id="statusDot" class="dot"></span><span id="statusText">Atjungta</span></div>
+        <button id="connectBtn" class="connect primary">Prisijungti</button>
+      </div>
+    </header>
+
+    <div id="browserNotice" class="notice" role="status" aria-live="polite" hidden></div>
+
+    <section class="card" aria-labelledby="driveTitle">
+      <h2 id="driveTitle">Važiavimas</h2>
+      <div class="drive-grid">
+        <span></span>
+        <button class="drive" data-drive="F"><span class="arrows">↑</span>Pirmyn</button>
+        <span></span>
+        <button class="drive" data-drive="L"><span class="arrows">←</span>Kairėn</button>
+        <button id="stopMain" class="danger stop-cell">STOP</button>
+        <button class="drive" data-drive="R"><span class="arrows">→</span>Dešinėn</button>
+        <span></span>
+        <button class="drive" data-drive="B"><span class="arrows">↓</span>Atgal</button>
+        <span></span>
+      </div>
+      <div class="range-control">
+        <div class="servo-head"><strong>Važiavimo greitis</strong><output id="speedValue">100 / 255</output></div>
+        <input id="speedSlider" type="range" min="0" max="255" value="100" step="1" aria-label="Važiavimo greitis">
+        <div class="range-ends"><span>0 · mažiausias</span><span>255 · didžiausias</span></div>
+      </div>
+      <div class="connection-info" id="driveHint">Prisijunkite prie DeskBuddy, kad pradėtumėte valdyti.</div>
+    </section>
+
+    <nav class="tabs" aria-label="Valdymo skiltys">
+      <button class="tab active" data-tab="drive">Važiuoti</button>
+      <button class="tab" data-tab="moves">Judesiai</button>
+      <button class="tab" data-tab="face">Veidas</button>
+      <button class="tab" data-tab="more">Daugiau</button>
+    </nav>
+
+    <section id="panel-drive" class="panel">
+      <div class="card">
+        <h2>Valdymo informacija</h2>
+        <p class="muted">Laikykite krypties mygtuką nuspaustą – atleidus siunčiamas STOP. Programėlė periodiškai siunčia palaikymo komandą, o ESP32 turi atskirą ryšio nutrūkimo saugiklį.</p>
+        <div class="notice">Pirmą kartą bandydami pakelkite roboto ratus nuo stalo. AUTO režimą naudokite tik prižiūrint robotą.</div>
+      </div>
+    </section>
+
+    <section id="panel-moves" class="panel" hidden>
+      <div class="card">
+        <h2>Rankos ir galva</h2>
+        <div class="servo">
+          <div class="servo-head"><strong>Kairė ranka</strong><output id="leftValue">20°</output></div>
+          <input id="leftArm" type="range" min="20" max="120" value="20" step="1" aria-label="Kairės rankos kampas">
+          <div class="range-ends"><span>20°</span><span>120°</span></div>
+        </div>
+        <div class="servo">
+          <div class="servo-head"><strong>Dešinė ranka</strong><output id="rightValue">20°</output></div>
+          <input id="rightArm" type="range" min="20" max="120" value="20" step="1" aria-label="Dešinės rankos kampas">
+          <div class="range-ends"><span>20°</span><span>120°</span></div>
+        </div>
+        <div class="servo">
+          <div class="servo-head"><strong>Galva</strong><output id="headValue">90°</output></div>
+          <input id="headAngle" type="range" min="65" max="115" value="90" step="1" aria-label="Galvos kampas">
+          <div class="range-ends"><span>65°</span><span>115°</span></div>
+        </div>
+        <div class="button-grid" style="margin-top:12px">
+          <button class="soft" id="armsRest">Nuleisti rankas</button>
+          <button class="soft" id="headCenter">Galva į centrą</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Scenos · ratai nejuda</h2>
+        <div class="scene-grid">
+          <button class="soft scene" data-scene="hello">👋 Pasisveikinti</button>
+          <button class="soft scene" data-scene="joy">✨ Džiaugsmas</button>
+          <button class="soft scene" data-scene="no">🙅 Ne</button>
+          <button class="soft scene" data-scene="sleep">💤 Miegas</button>
+        </div>
+        <div class="connection-info" id="sceneStatus">Scena siunčia tik akių ir servo komandas.</div>
+      </div>
+    </section>
+
+    <section id="panel-face" class="panel" hidden>
+      <div class="card">
+        <h2>Akių išraiška</h2>
+        <div class="button-grid">
+          <button class="soft" data-command="E0">🙂 Normalus</button>
+          <button class="soft" data-command="E1">😊 Džiaugsmas</button>
+          <button class="soft" data-command="E2">😠 Piktas</button>
+          <button class="soft" data-command="E3">😍 Meilė</button>
+          <button class="soft" data-command="E4">😴 Miegas</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-more" class="panel" hidden>
+      <div class="card">
+        <h2>Roboto režimas</h2>
+        <div class="button-grid">
+          <button class="soft" data-command="MANUAL">MANUAL</button>
+          <button class="soft" data-command="AUTO">AUTO</button>
+          <button class="soft" data-command="STATUS">Gauti būseną</button>
+          <button class="soft" data-command="MSTOP">Stabdyti makrokomandą</button>
+        </div>
+        <p class="muted">AUTO režimas valdo robotą savarankiškai. STOP apačioje išjungia AUTO ir makrokomandų atkūrimą.</p>
+      </div>
+      <div class="card">
+        <h2>Makrokomandos SD kortelėje</h2>
+        <div class="button-grid">
+          <button class="soft" data-command="MREC">Pradėti įrašymą</button>
+          <button class="soft" data-command="MSTOP">Baigti įrašymą</button>
+          <button class="soft" data-command="MPLAY">Atkurti įrašą</button>
+          <button class="soft" id="saveBtn">SAVE · 2 kartus</button>
+          <button class="soft" data-command="LOAD">LOAD</button>
+        </div>
+        <div id="saveHint" class="connection-info">SAVE įvykdomas tik du kartus paspaudus per 2 sekundes.</div>
+      </div>
+      <div class="card">
+        <h2>Ryšys</h2>
+        <button id="disconnectBtn" class="soft" style="width:100%">Atsijungti nuo roboto</button>
+        <div id="lastMessage" class="connection-info">Laukiama roboto pranešimų.</div>
+      </div>
+      <div class="card">
+        <h2>Įdiegimas</h2>
+        <p class="muted">Android telefone atidarykite šią svetainę per Chrome ir pasirinkite „Install app“ / „Add to Home screen“. Web Bluetooth veikia HTTPS svetainėje (arba localhost kūrimo metu).</p>
+      </div>
+    </section>
+
+    <div class="foot">Desk Buddy · BLE ryšys veikia tik netoli roboto.</div>
+  </main>
+
+  <div class="stop-dock"><button id="stopDock" class="danger">■ &nbsp; AVARINIS STOP</button></div>
+
+  <script>
+    (() => {
+      "use strict";
+      const SERVICE = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+      const RX_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+      const TX_UUID = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
+      const DEVICE_NAME = "DeskBuddy";
+      const encoder = new TextEncoder();
+      const decoder = new TextDecoder();
+      const $ = (id) => document.getElementById(id);
+
+      let device = null;
+      let server = null;
+      let rx = null;
+      let tx = null;
+      let connected = false;
+      let driveCommand = null;
+      let keepAliveTimer = null;
+      let writeChain = Promise.resolve();
+      let sceneToken = 0;
+      let sceneName = "";
+      let saveTapAt = 0;
+      let wakeLock = null;
+      let selectedSpeed = 100;
+      let servoTimers = new Map();
+
+      const statusText = $("statusText");
+      const statusDot = $("statusDot");
+
+      function showStatus(text, online = connected) {
+        statusText.textContent = text;
+        statusDot.classList.toggle("online", online);
+        $("connectBtn").textContent = online ? "Prisijungta" : "Prisijungti";
+        $("connectBtn").disabled = online;
+        $("driveHint").textContent = online
+          ? "Ryšys aktyvus. Laikykite krypties mygtuką nuspaustą."
+          : "Prisijunkite prie DeskBuddy, kad pradėtumėte valdyti.";
+      }
+
+      function logMessage(message) {
+        $("lastMessage").textContent = message;
+      }
+
+      async function writeNow(command) {
+        if (!connected || !rx) throw new Error("BLE ryšys neaktyvus");
+        const bytes = encoder.encode(command + "\n");
+        if (rx.properties.writeWithoutResponse && typeof rx.writeValueWithoutResponse === "function") {
+          await rx.writeValueWithoutResponse(bytes);
+        } else if (typeof rx.writeValueWithResponse === "function") {
+          await rx.writeValueWithResponse(bytes);
+        } else {
+          await rx.writeValue(bytes);
+        }
+      }
+
+      function send(command) {
+        if (!connected || !rx) return Promise.resolve(false);
+        const task = writeChain.then(() => writeNow(command));
+        writeChain = task.catch((error) => {
+          logMessage("BLE siuntimo klaida: " + error.message);
+        });
+        return task.then(() => true, () => false);
+      }
+
+      // STOP is placed immediately after the current GATT write. Firmware
+      // handles S through its own priority path, outside the normal command queue.
+      function sendPriorityStop() {
+        if (!connected || !rx) return Promise.resolve(false);
+        const task = writeChain.then(() => writeNow("S"));
+        writeChain = task.catch((error) => {
+          logMessage("STOP siuntimo klaida: " + error.message);
+        });
+        return task.then(() => true, () => false);
+      }
+
+      async function connect() {
+        if (!navigator.bluetooth) {
+          logMessage("Ši naršyklė nepalaiko Web Bluetooth. Naudokite Android Chrome per HTTPS.");
+          return;
+        }
+        try {
+          $("connectBtn").disabled = true;
+          showStatus("Ieškoma roboto...", false);
+          device = await navigator.bluetooth.requestDevice({
+            filters: [{ name: DEVICE_NAME }],
+            optionalServices: [SERVICE]
+          });
+          device.addEventListener("gattserverdisconnected", onDisconnected);
+          server = await device.gatt.connect();
+          const service = await server.getPrimaryService(SERVICE);
+          rx = await service.getCharacteristic(RX_UUID);
+          tx = await service.getCharacteristic(TX_UUID);
+          await tx.startNotifications();
+          tx.addEventListener("characteristicvaluechanged", onNotification);
+          connected = true;
+          showStatus("Prisijungta", true);
+          logMessage("Prisijungta prie " + (device.name || DEVICE_NAME));
+          await send("P" + selectedSpeed);
+          await send("STATUS");
+          try { if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); } catch (_) {}
+        } catch (error) {
+          connected = false;
+          rx = null;
+          tx = null;
+          showStatus("Prisijungti nepavyko", false);
+          let help = error.name + ": " + error.message;
+          if (error.name === "NotFoundError") help = "Įrenginys nepasirinktas. Pasirinkite DeskBuddy BLE lange.";
+          if (error.name === "SecurityError" || error.message.toLowerCase().includes("secure")) help = "Bluetooth reikia HTTPS svetainės. Atidarykite paskelbtą GitHub Pages HTTPS adresą.";
+          if (error.message.includes("Service") || error.message.includes("service")) help += " Patikrinkite, ar ESP32 įkeltas šio projekto firmware ir BLE serviso UUID sutampa.";
+          logMessage(help);
+          $("connectBtn").disabled = false;
+        }
+      }
+
+      function onNotification(event) {
+        const value = event.target.value;
+        const bytes = new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+        const message = decoder.decode(bytes).trim();
+        if (message) {
+          logMessage("Robotas: " + message);
+          if (message.includes("AUTO")) $("sceneStatus").textContent = "Robotas veikia AUTO režimu.";
+          if (message.includes("MANUAL") || message.startsWith("MAN")) $("sceneStatus").textContent = "Robotas veikia MANUAL režimu.";
+        }
+      }
+
+      function clearDriveKeepAlive() {
+        if (keepAliveTimer !== null) clearInterval(keepAliveTimer);
+        keepAliveTimer = null;
+        driveCommand = null;
+      }
+
+      function stopScene() {
+        sceneToken++;
+        sceneName = "";
+        $("sceneStatus").textContent = "Scena sustabdyta.";
+      }
+
+      function emergencyStop() {
+        clearDriveKeepAlive();
+        stopScene();
+        if (connected) sendPriorityStop();
+      }
+
+      function startDrive(command) {
+        if (!connected) return;
+        stopScene();
+        clearDriveKeepAlive();
+        driveCommand = command;
+        send(command);
+        keepAliveTimer = setInterval(() => {
+          if (connected && driveCommand) send(driveCommand);
+        }, 280);
+      }
+
+      async function disconnect() {
+        if (!connected) {
+          if (device?.gatt?.connected) device.gatt.disconnect();
+          return;
+        }
+        clearDriveKeepAlive();
+        stopScene();
+        await sendPriorityStop();
+        await new Promise(resolve => setTimeout(resolve, 100));
+        if (device?.gatt?.connected) device.gatt.disconnect();
+        onDisconnected();
+      }
+
+      function onDisconnected() {
+        connected = false;
+        clearDriveKeepAlive();
+        stopScene();
+        rx = null;
+        tx = null;
+        if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+        setSpeed(100, false);
+      showStatus("Atjungta", false);
+        $("connectBtn").disabled = false;
+        logMessage("BLE ryšys nutrūko. Firmware turi sustabdyti variklius ir išjungti AUTO.");
+      }
+
+      function selectTab(name) {
+        document.querySelectorAll(".tab").forEach(button => button.classList.toggle("active", button.dataset.tab === name));
+        document.querySelectorAll(".panel").forEach(panel => panel.hidden = panel.id !== "panel-" + name);
+      }
+
+      function setSpeed(value, transmit = true) {
+        selectedSpeed = Math.max(0, Math.min(255, Number(value) || 0));
+        $("speedSlider").value = String(selectedSpeed);
+        $("speedValue").value = selectedSpeed + " / 255";
+        $("speedValue").textContent = selectedSpeed + " / 255";
+        if (transmit) scheduleRangeCommand("speed", "P" + selectedSpeed, 65);
+      }
+
+      function scheduleRangeCommand(key, command, delay = 70) {
+        if (servoTimers.has(key)) clearTimeout(servoTimers.get(key));
+        servoTimers.set(key, setTimeout(() => {
+          servoTimers.delete(key);
+          send(command);
+        }, delay));
+      }
+
+      function flushRangeCommand(key, command) {
+        if (servoTimers.has(key)) clearTimeout(servoTimers.get(key));
+        servoTimers.delete(key);
+        send(command);
+      }
+
+      function bindServo(inputId, outputId, prefix) {
+        const input = $(inputId);
+        const output = $(outputId);
+        const update = () => {
+          const angle = Number(input.value);
+          output.value = angle + "°";
+          output.textContent = angle + "°";
+          scheduleRangeCommand(inputId, prefix + angle);
+        };
+        input.addEventListener("input", update);
+        input.addEventListener("change", () => flushRangeCommand(inputId, prefix + Number(input.value)));
+      }
+
+      $("speedSlider").addEventListener("input", () => setSpeed($("speedSlider").value));
+      $("speedSlider").addEventListener("change", () => flushRangeCommand("speed", "P" + selectedSpeed));
+
+      function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+      async function runScene(name) {
+        if (!connected) return;
+        stopScene();
+        const token = sceneToken;
+        sceneName = name;
+        const step = async (command, delay = 400) => {
+          if (token !== sceneToken || !connected) return false;
+          await send(command);
+          await sleep(delay);
+          return token === sceneToken && connected;
+        };
+        $("sceneStatus").textContent = "Vykdoma scena: " + name + " (ratai nejuda).";
+        await step("S", 120);
+        if (name === "hello") {
+          if (!await step("E1", 250)) return;
+          if (!await step("H100", 250)) return;
+          if (!await step("A95", 350)) return;
+          if (!await step("A115", 350)) return;
+          if (!await step("A90", 300)) return;
+          if (!await step("A115", 350)) return;
+          if (!await step("A90", 250)) return;
+          await step("A20", 250);
+        } else if (name === "joy") {
+          if (!await step("E1", 200)) return;
+          if (!await step("A105", 250)) return;
+          if (!await step("B105", 350)) return;
+          if (!await step("A120", 300)) return;
+          if (!await step("B120", 300)) return;
+          if (!await step("A100", 250)) return;
+          if (!await step("B100", 250)) return;
+          await step("A20", 180);
+          await step("B20", 180);
+        } else if (name === "no") {
+          if (!await step("E2", 250)) return;
+          if (!await step("H70", 350)) return;
+          if (!await step("H110", 350)) return;
+          if (!await step("H70", 350)) return;
+          await step("H90", 250);
+        } else if (name === "sleep") {
+          if (!await step("E4", 250)) return;
+          if (!await step("A20", 200)) return;
+          if (!await step("B20", 200)) return;
+          await step("H90", 200);
+        }
+        if (token === sceneToken) {
+          sceneName = "";
+          $("sceneStatus").textContent = "Scena baigta. Ratai nejuda.";
+        }
+      }
+
+      function saveTwice() {
+        const now = Date.now();
+        if (now - saveTapAt <= 2000) {
+          send("SAVE");
+          saveTapAt = 0;
+          $("saveHint").textContent = "SAVE komanda išsiųsta.";
+        } else {
+          saveTapAt = now;
+          $("saveHint").textContent = "Dar kartą paspauskite per 2 sekundes.";
+        }
+      }
+
+      // Main events
+      $("connectBtn").addEventListener("click", connect);
+      $("disconnectBtn").addEventListener("click", disconnect);
+      $("stopMain").addEventListener("click", emergencyStop);
+      $("stopDock").addEventListener("click", emergencyStop);
+      $("saveBtn").addEventListener("click", saveTwice);
+      document.querySelectorAll(".tab").forEach(button => button.addEventListener("click", () => selectTab(button.dataset.tab)));
+      document.querySelectorAll("[data-command]").forEach(button => button.addEventListener("click", () => send(button.dataset.command)));
+      document.querySelectorAll(".drive").forEach(button => {
+        const command = button.dataset.drive;
+        button.addEventListener("pointerdown", event => { event.preventDefault(); button.setPointerCapture?.(event.pointerId); startDrive(command); });
+        button.addEventListener("pointerup", emergencyStop);
+        button.addEventListener("pointercancel", emergencyStop);
+        button.addEventListener("lostpointercapture", emergencyStop);
+      });
+      document.querySelectorAll(".scene").forEach(button => button.addEventListener("click", () => runScene(button.dataset.scene)));
+      bindServo("leftArm", "leftValue", "A");
+      bindServo("rightArm", "rightValue", "B");
+      bindServo("headAngle", "headValue", "H");
+      $("armsRest").addEventListener("click", () => {
+        $("leftArm").value = 20; $("rightArm").value = 20;
+        $("leftValue").textContent = "20°"; $("rightValue").textContent = "20°";
+        flushRangeCommand("leftArm", "A20"); flushRangeCommand("rightArm", "B20");
+      });
+      $("headCenter").addEventListener("click", () => {
+        $("headAngle").value = 90; $("headValue").textContent = "90°";
+        flushRangeCommand("headAngle", "H90");
+      });
+
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") emergencyStop(); });
+      window.addEventListener("blur", emergencyStop);
+      window.addEventListener("pagehide", emergencyStop);
+      window.addEventListener("beforeunload", emergencyStop);
+
+      if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+        window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+      }
+      setSpeed(100, false);
+      showStatus("Atjungta", false);
+      const browserNotice = $("browserNotice");
+      if (!window.isSecureContext) {
+        browserNotice.hidden = false;
+        browserNotice.textContent = "SVARBU: BLE veikia tik saugiame HTTPS puslapyje. Neatidarykite index.html tiesiai iš telefono failų aplanko.";
+      } else if (!navigator.bluetooth) {
+        browserNotice.hidden = false;
+        browserNotice.textContent = "Ši naršyklė nepalaiko Web Bluetooth. Naudokite Android telefoną su Chrome ir atidarykite HTTPS svetainės adresą.";
+      } else {
+        browserNotice.hidden = true;
+      }
+    })();
+  </script>
+</body>
+</html>
