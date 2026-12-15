@@ -137,19 +137,20 @@
         <h2>Rankos ir galva</h2>
         <div class="servo">
           <div class="servo-head"><strong>Kairė ranka</strong><output id="leftValue">20°</output></div>
-          <input id="leftArm" type="range" min="20" max="120" value="20" step="1" aria-label="Kairės rankos kampas">
-          <div class="range-ends"><span>20°</span><span>120°</span></div>
+          <input id="leftArm" type="range" min="0" max="180" value="20" step="1" aria-label="Kairės rankos kampas">
+          <div class="range-ends"><span>0°</span><span>180°</span></div>
         </div>
         <div class="servo">
           <div class="servo-head"><strong>Dešinė ranka</strong><output id="rightValue">20°</output></div>
-          <input id="rightArm" type="range" min="20" max="120" value="20" step="1" aria-label="Dešinės rankos kampas">
-          <div class="range-ends"><span>20°</span><span>120°</span></div>
+          <input id="rightArm" type="range" min="0" max="180" value="20" step="1" aria-label="Dešinės rankos kampas">
+          <div class="range-ends"><span>0°</span><span>180°</span></div>
         </div>
         <div class="servo">
           <div class="servo-head"><strong>Galva</strong><output id="headValue">90°</output></div>
-          <input id="headAngle" type="range" min="65" max="115" value="90" step="1" aria-label="Galvos kampas">
-          <div class="range-ends"><span>65°</span><span>115°</span></div>
+          <input id="headAngle" type="range" min="0" max="180" value="90" step="1" aria-label="Galvos kampas">
+          <div class="range-ends"><span>0°</span><span>180°</span></div>
         </div>
+        <p class="muted">Visų trijų servų valdymo diapazonas: 0–180°. Tikroji mechaninė eiga gali būti mažesnė — didinkite kampą palaipsniui ir sustokite, jei mechanizmas remiasi į ribotuvą.</p>
         <div class="button-grid" style="margin-top:12px">
           <button class="soft" id="armsRest">Nuleisti rankas</button>
           <button class="soft" id="headCenter">Galva į centrą</button>

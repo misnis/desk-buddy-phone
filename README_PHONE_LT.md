@@ -19,8 +19,8 @@
 - Laikykite nuspaudę krypties mygtuką – atleidus siunčiamas STOP.
 - Apačioje esantis raudonas **AVARINIS STOP** sustabdo robotą.
 - Greitis reguliuojamas slankikliu (0–255).
-- Skiltyje **Judesiai** trimis slankikliais valdomos kairė ranka (20–120°), dešinė ranka (20–120°) ir galva (65–115°).
-- Skiltyje **Veidas** valdomos akių išraiškos.
+- Skiltyje **Judesiai** trimis slankikliais valdomos kairė ranka (0–180°), dešinė ranka (0–180°) ir galva (0–180°).
+- Skiltyje **Veidas** valdomos akių išraiškos. Visi trys servo slankikliai leidžia pasirinkti 0–180°. Tikroji mechaninė eiga gali būti mažesnė; kampą didinkite palaipsniui ir sustokite, jei mechanizmas remiasi į ribotuvą.
 - Skiltyje **Daugiau** yra AUTO, MANUAL, makrokomandos ir ryšio būsena.
 - Prie roboto vienu metu junkite tik vieną telefoną arba kompiuterį.
 
